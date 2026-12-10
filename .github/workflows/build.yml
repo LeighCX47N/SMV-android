@@ -1,0 +1,40 @@
+name: Build SVM APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract source from zip
+        run: |
+          unzip SVM-Android.zip
+          cp -r svm-android/* .
+          cp svm-android/.gitignore . 2>/dev/null || true
+          rm -rf svm-android SVM-Android.zip
+          echo "Source files:"
+          find . -type f ! -path './.git/*' ! -path './.github/*' | sort
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug APK
+        run: gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SVM-debug
+          path: app/build/outputs/apk/debug/*.apk
